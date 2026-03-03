@@ -1,0 +1,52 @@
+[
+  {
+    "id": "mmajvkwhymw0c02xjn",
+    "title": "melhorar um pouco a UI",
+    "desc": "eu nao gostei muito das barras de seleção de responsável/prioridade/coluna\n\nachei feio so",
+    "assignee": "claudio",
+    "priority": "baixa",
+    "column": "arquivados",
+    "created": "2026-03-03T11:54:29.393Z",
+    "progress": 100,
+    "rejectionComment": "optima, revisite"
+  },
+  {
+    "id": "mmajw0jipx4kv8p2v4g",
+    "title": "criar um shortcut",
+    "desc": "cria um atalho na minha desktop pra eu simplesmente clicar nele quando quiser",
+    "assignee": "claudio",
+    "priority": "media",
+    "column": "arquivados",
+    "created": "2026-03-03T11:54:49.662Z",
+    "progress": 100
+  },
+  {
+    "id": "mmak2x6wjc3jhe5zld",
+    "title": "me ajudar a se conectar através do telegrama",
+    "desc": "me ajuda a fazer a conexão através do telegrama, nao sei pq nao foi",
+    "assignee": "claudio",
+    "priority": "media",
+    "column": "arquivados",
+    "created": "2026-03-03T12:00:11.912Z"
+  },
+  {
+    "id": "mmakbnv34munfsfxdh",
+    "title": "trocar ícones",
+    "desc": "nao gostei do icone",
+    "assignee": "claudio",
+    "priority": "baixa",
+    "column": "arquivados",
+    "created": "2026-03-03T12:06:59.727Z",
+    "progress": 100
+  },
+  {
+    "id": "mmakwydy9diytq5zldr",
+    "title": "criar uma barra de progresso para cada tarefa em andamento.",
+    "desc": "cria uma barra de progresso para as tarefas em andamento, vc vai atualizando ela pra eu poder acompanhar o progresso. ela precisa ficar amostra na tela principal",
+    "assignee": "claudio",
+    "priority": "media",
+    "column": "arquivados",
+    "created": "2026-03-03T12:23:33.142Z",
+    "progress": 100
+  }
+]

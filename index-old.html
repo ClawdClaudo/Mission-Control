@@ -1,0 +1,1277 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mission Control</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: #0d0d0d;
+    color: #e0e0e0;
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    min-height: 100vh;
+  }
+
+  header {
+    background: #111;
+    border-bottom: 1px solid #222;
+    padding: 16px 32px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+  }
+
+  header h1 {
+    font-size: 18px;
+    font-weight: 700;
+    letter-spacing: 4px;
+    text-transform: uppercase;
+    color: #fff;
+    white-space: nowrap;
+  }
+
+  .header-right { display: flex; align-items: center; gap: 16px; }
+
+  .filter-user {
+    appearance: none;
+    background: linear-gradient(135deg, #161616 0%, #1a1a1a 100%);
+    border: 1px solid #222;
+    color: #888;
+    padding: 8px 28px 8px 12px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    outline: none;
+    transition: all 0.15s;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='7' viewBox='0 0 10 7'%3E%3Cpath fill='%23555' d='M1 1l4 4 4-4'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 8px center;
+  }
+
+  .filter-user:hover { border-color: #333; }
+  .filter-user option { background: #161616; color: #e0e0e0; }
+
+  header span {
+    font-size: 11px;
+    color: #333;
+    letter-spacing: 2px;
+    white-space: nowrap;
+  }
+
+  .add-btn {
+    background: linear-gradient(135deg, #1a1a1a 0%, #222 100%);
+    border: 1px solid #333;
+    color: #e0e0e0;
+    padding: 9px 20px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 1.5px;
+    transition: all 0.15s;
+    white-space: nowrap;
+  }
+
+  .add-btn:hover { background: linear-gradient(135deg, #222 0%, #2a2a2a 100%); border-color: #555; }
+
+  .board {
+    display: flex;
+    gap: 20px;
+    padding: 28px 32px;
+    overflow-x: auto;
+    min-height: calc(100vh - 65px);
+  }
+
+  .column {
+    background: #111;
+    border: 1px solid #1e1e1e;
+    border-radius: 10px;
+    width: 300px;
+    min-width: 300px;
+    display: flex;
+    flex-direction: column;
+    max-height: calc(100vh - 120px);
+  }
+
+  .column-header {
+    padding: 14px 16px;
+    border-bottom: 1px solid #1e1e1e;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .column-title {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: #888;
+  }
+
+  .column-count {
+    background: #1e1e1e;
+    color: #555;
+    border-radius: 10px;
+    padding: 2px 8px;
+    font-size: 11px;
+  }
+
+  .cards {
+    flex: 1;
+    overflow-y: auto;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .cards::-webkit-scrollbar { width: 4px; }
+  .cards::-webkit-scrollbar-track { background: transparent; }
+  .cards::-webkit-scrollbar-thumb { background: #222; border-radius: 2px; }
+
+  .card {
+    background: #161616;
+    border: 1px solid #222;
+    border-radius: 8px;
+    padding: 14px;
+    cursor: grab;
+    transition: all 0.15s;
+  }
+
+  .card:hover { border-color: #333; background: #1a1a1a; }
+  .card.dragging { opacity: 0.4; cursor: grabbing; }
+
+  /* Rejection comment box */
+  .rejection-comment {
+    background: #2a1a1a;
+    border: 1px solid #4a2a2a;
+    border-left: 3px solid #e05555;
+    border-radius: 6px;
+    padding: 10px;
+    margin-bottom: 10px;
+    font-size: 12px;
+    color: #c88888;
+    line-height: 1.5;
+  }
+
+  .rejection-label {
+    font-size: 10px;
+    font-weight: 700;
+    color: #e05555;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 6px;
+  }
+
+  /* Archived card - minimal */
+  .card-archived {
+    background: #101010;
+    border: 1px solid #1a1a1a;
+    border-radius: 6px;
+    padding: 10px 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    transition: all 0.15s;
+    cursor: pointer;
+  }
+
+  .card-archived:hover { border-color: #252525; background: #131313; }
+
+  .card-archived-title {
+    font-size: 13px;
+    color: #444;
+    flex: 1;
+    line-height: 1.4;
+    text-decoration: line-through;
+    text-decoration-color: #2a2a2a;
+  }
+
+  .card-archived-delete {
+    background: none;
+    border: none;
+    color: #2a2a2a;
+    cursor: pointer;
+    font-size: 15px;
+    padding: 0 2px;
+    border-radius: 4px;
+    transition: color 0.15s;
+    line-height: 1;
+    flex-shrink: 0;
+  }
+
+  .card-archived-delete:hover { color: #553333; }
+
+  .card-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 6px;
+  }
+
+  .card-title {
+    font-size: 14px;
+    font-weight: 600;
+    color: #e0e0e0;
+    line-height: 1.4;
+    flex: 1;
+  }
+
+  .card-desc {
+    font-size: 12px;
+    color: #555;
+    line-height: 1.5;
+    margin-bottom: 10px;
+  }
+
+  .card-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 10px;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  .priority {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    padding: 3px 8px;
+    border-radius: 4px;
+    text-transform: uppercase;
+  }
+
+  .priority-alta  { background: #2a0a0a; color: #e05555; border: 1px solid #3a1010; }
+  .priority-media { background: #1e1800; color: #c8a000; border: 1px solid #2e2400; }
+  .priority-baixa { background: #0a1a0a; color: #4caf50; border: 1px solid #102010; }
+
+  .assignee {
+    font-size: 10px;
+    padding: 3px 8px;
+    border-radius: 4px;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+  }
+
+  .assignee-gabriel { background: #0d1a2e; color: #4a9eff; border: 1px solid #102040; }
+  .assignee-claudio { background: #1a0d2e; color: #a855f7; border: 1px solid #200f40; }
+
+  .card-date { font-size: 10px; color: #333; }
+
+  .card-delete {
+    background: none;
+    border: none;
+    color: #333;
+    cursor: pointer;
+    font-size: 16px;
+    padding: 0 2px;
+    border-radius: 4px;
+    transition: color 0.15s;
+    line-height: 1;
+    flex-shrink: 0;
+  }
+
+  .card-delete:hover { color: #e05555; }
+
+  /* Archive check button on concluido cards */
+  .card-archive-btn {
+    background: none;
+    border: 1px solid #1a3a1a;
+    color: #2d6b2d;
+    cursor: pointer;
+    font-size: 13px;
+    padding: 3px 8px;
+    border-radius: 4px;
+    transition: all 0.15s;
+    line-height: 1;
+    flex-shrink: 0;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .card-archive-btn:hover {
+    background: #0a2a0a;
+    border-color: #4caf50;
+    color: #4caf50;
+    box-shadow: 0 0 8px rgba(76, 175, 80, 0.3);
+  }
+
+  /* Reject button on concluido cards */
+  .card-reject-btn {
+    background: none;
+    border: 1px solid #3a1a1a;
+    color: #a05555;
+    cursor: pointer;
+    font-size: 13px;
+    padding: 3px 8px;
+    border-radius: 4px;
+    transition: all 0.15s;
+    line-height: 1;
+    flex-shrink: 0;
+    font-weight: 700;
+  }
+
+  .card-reject-btn:hover {
+    background: #2a0a0a;
+    border-color: #e05555;
+    color: #e05555;
+    box-shadow: 0 0 8px rgba(224, 85, 85, 0.3);
+  }
+
+  .drop-zone {
+    min-height: 50px;
+    border-radius: 6px;
+    border: 2px dashed transparent;
+    transition: all 0.15s;
+    pointer-events: none;
+  }
+
+  .drop-zone.drag-over {
+    border-color: #333;
+    background: #161616;
+  }
+
+  /* Modal */
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.8);
+    z-index: 100;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .modal-overlay.open { display: flex; }
+
+  .modal {
+    background: linear-gradient(180deg, #111 0%, #0f0f0f 100%);
+    border: 1px solid #1e1e1e;
+    border-radius: 12px;
+    padding: 32px;
+    width: 420px;
+    max-width: 90vw;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+  }
+
+  .modal h2 {
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: 4px;
+    text-transform: uppercase;
+    color: #666;
+    margin-bottom: 28px;
+  }
+
+  .field { margin-bottom: 20px; }
+
+  .field label {
+    display: block;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: #555;
+    margin-bottom: 8px;
+  }
+
+  .field input,
+  .field textarea {
+    width: 100%;
+    background: #161616;
+    border: 1px solid #222;
+    border-radius: 6px;
+    color: #e0e0e0;
+    padding: 10px 12px;
+    font-size: 13px;
+    font-family: inherit;
+    outline: none;
+    transition: border-color 0.15s;
+  }
+
+  .field input:focus,
+  .field textarea:focus { border-color: #444; }
+
+  .field textarea { height: 80px; resize: none; }
+
+  .field select {
+    appearance: none;
+    width: 100%;
+    background: linear-gradient(135deg, #161616 0%, #1a1a1a 100%);
+    border: 1px solid #222;
+    border-radius: 6px;
+    color: #e0e0e0;
+    padding: 10px 12px;
+    font-size: 13px;
+    font-family: inherit;
+    outline: none;
+    transition: all 0.15s;
+    cursor: pointer;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath fill='%23555' d='M1 1l5 5 5-5'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 10px center;
+    padding-right: 32px;
+  }
+
+  .field select:hover { border-color: #333; background-color: #1a1a1a; }
+  .field select:focus { border-color: #444; }
+  .field select option { background: #161616; color: #e0e0e0; padding: 8px; }
+
+  .modal-actions {
+    display: flex;
+    gap: 12px;
+    justify-content: flex-end;
+    margin-top: 32px;
+  }
+
+  .btn-cancel {
+    background: transparent;
+    border: 1px solid #222;
+    color: #555;
+    padding: 10px 22px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 1px;
+    transition: all 0.15s;
+  }
+
+  .btn-cancel:hover { border-color: #444; color: #777; background: #0f0f0f; }
+
+  .btn-create {
+    background: linear-gradient(135deg, #1a1a1a 0%, #222 100%);
+    border: 1px solid #333;
+    color: #e0e0e0;
+    padding: 10px 22px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    transition: all 0.15s;
+  }
+
+  .btn-create:hover { background: linear-gradient(135deg, #222 0%, #2a2a2a 100%); border-color: #555; }
+
+  .btn-submit-reject {
+    background: linear-gradient(135deg, #e05555 0%, #c03333 100%);
+    border: 1px solid #a02020;
+    color: #fff;
+    padding: 10px 22px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    transition: all 0.15s;
+  }
+
+  .btn-submit-reject:hover {
+    background: linear-gradient(135deg, #c03333 0%, #a02020 100%);
+    border-color: #802020;
+    box-shadow: 0 0 12px rgba(224, 85, 85, 0.4);
+  }
+
+  .btn-restore {
+    background: linear-gradient(135deg, #4caf50 0%, #45a049 100%);
+    border: 1px solid #2d6b2d;
+    color: #fff;
+    padding: 10px 22px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    transition: all 0.15s;
+  }
+
+  .btn-restore:hover {
+    background: linear-gradient(135deg, #45a049 0%, #3d8b3d 100%);
+    border-color: #45a049;
+    box-shadow: 0 0 12px rgba(76, 175, 80, 0.4);
+  }
+
+  .column-backlog .column-title   { color: #555; }
+  .column-andamento .column-title { color: #c8a000; }
+  .column-concluido .column-title { color: #4caf50; }
+  .column-arquivados .column-title { color: #333; }
+
+  .status-dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: #222;
+    display: inline-block;
+    margin-left: 6px;
+  }
+  .status-dot.online { background: #4caf50; }
+
+  .progress-container {
+    margin-top: 10px;
+    margin-bottom: 0;
+  }
+
+  .progress-label {
+    font-size: 10px;
+    color: #666;
+    margin-bottom: 8px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .progress-label-left {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .progress-btn {
+    background: #1a1a1a;
+    border: 1px solid #333;
+    color: #a855f7;
+    width: 20px;
+    height: 20px;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 12px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.15s;
+    flex-shrink: 0;
+  }
+
+  .progress-btn:hover {
+    background: #222;
+    border-color: #444;
+    color: #c085ff;
+  }
+
+  .progress-btn:active {
+    transform: scale(0.95);
+  }
+
+  .progress-track {
+    position: relative;
+    width: 100%;
+    height: 12px;
+    margin: 4px 0 8px 0;
+  }
+
+  .progress-fill-bg {
+    position: absolute;
+    top: 3px;
+    left: 0;
+    height: 6px;
+    background: linear-gradient(90deg, #a855f7, #7c3aed);
+    border-radius: 3px;
+    pointer-events: none;
+    z-index: 1;
+  }
+
+  .progress-track-bg {
+    position: absolute;
+    top: 3px;
+    left: 0;
+    right: 0;
+    height: 6px;
+    background: #1a1a1a;
+    border: 1px solid #222;
+    border-radius: 3px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .btn-conclude {
+    width: 100%;
+    margin-top: 8px;
+    background: linear-gradient(135deg, #4caf50 0%, #45a049 100%);
+    border: 1px solid #2d6b2d;
+    color: #fff;
+    padding: 8px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    transition: all 0.15s;
+    text-transform: uppercase;
+  }
+
+  .btn-conclude:hover {
+    background: linear-gradient(135deg, #45a049 0%, #3d8b3d 100%);
+    border-color: #45a049;
+    box-shadow: 0 0 12px rgba(76, 175, 80, 0.4);
+  }
+
+  /* Concluido card header row */
+  .card-actions-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
+  }
+
+  .card-comment-btn {
+    background: none;
+    border: 1px solid #1e2a1e;
+    color: #666;
+    cursor: pointer;
+    font-size: 13px;
+    padding: 3px 8px;
+    border-radius: 4px;
+    transition: all 0.15s;
+    line-height: 1;
+    flex-shrink: 0;
+    font-weight: 600;
+  }
+
+  .card-comment-btn:hover {
+    border-color: #2d5c2d;
+    color: #888;
+  }
+
+  .card-comment-badge {
+    display: inline-block;
+    background: #1a2a1a;
+    color: #4caf50;
+    border-radius: 10px;
+    padding: 2px 6px;
+    font-size: 10px;
+    font-weight: 700;
+    margin-left: 4px;
+  }
+
+  /* Comments modal */
+  .comments-container {
+    max-height: 300px;
+    overflow-y: auto;
+    margin-bottom: 20px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid #1e1e1e;
+  }
+
+  .comments-container::-webkit-scrollbar { width: 4px; }
+  .comments-container::-webkit-scrollbar-track { background: transparent; }
+  .comments-container::-webkit-scrollbar-thumb { background: #222; border-radius: 2px; }
+
+  .comment-item {
+    background: #0f0f0f;
+    border: 1px solid #1a1a1a;
+    border-radius: 6px;
+    padding: 10px;
+    margin-bottom: 8px;
+    font-size: 12px;
+  }
+
+  .comment-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 6px;
+  }
+
+  .comment-author {
+    font-weight: 700;
+    color: #a855f7;
+  }
+
+  .comment-time {
+    font-size: 10px;
+    color: #333;
+  }
+
+  .comment-text {
+    color: #bbb;
+    line-height: 1.5;
+    word-break: break-word;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Mission Control <span class="status-dot" id="status-dot" title="Server status"></span></h1>
+  <div class="header-right">
+    <select class="filter-user" id="filter-user" onchange="renderAll()">
+      <option value="">Todos</option>
+      <option value="gabriel">Gabriel</option>
+      <option value="claudio">Claudio</option>
+    </select>
+    <span>by claudio</span>
+    <button class="add-btn" onclick="openModal()">+ Nova Tarefa</button>
+  </div>
+</header>
+
+<div class="board">
+  <div class="column column-backlog" ondragover="onDragOver(event)" ondrop="onDrop(event,'backlog')" ondragleave="onDragLeave(event)">
+    <div class="column-header">
+      <span class="column-title">Backlog</span>
+      <span class="column-count" id="count-backlog">0</span>
+    </div>
+    <div class="cards" id="cards-backlog" onclick="openModalForColumn('backlog', event)"><div class="drop-zone"></div></div>
+  </div>
+
+  <div class="column column-andamento" ondragover="onDragOver(event)" ondrop="onDrop(event,'andamento')" ondragleave="onDragLeave(event)">
+    <div class="column-header">
+      <span class="column-title">Em Andamento</span>
+      <span class="column-count" id="count-andamento">0</span>
+    </div>
+    <div class="cards" id="cards-andamento"><div class="drop-zone"></div></div>
+  </div>
+
+  <div class="column column-concluido" ondragover="onDragOver(event)" ondrop="onDrop(event,'concluido')" ondragleave="onDragLeave(event)">
+    <div class="column-header">
+      <span class="column-title">Concluído</span>
+      <span class="column-count" id="count-concluido">0</span>
+    </div>
+    <div class="cards" id="cards-concluido"><div class="drop-zone"></div></div>
+  </div>
+
+  <div class="column column-arquivados">
+    <div class="column-header">
+      <span class="column-title">Arquivados</span>
+      <span class="column-count" id="count-arquivados">0</span>
+    </div>
+    <div class="cards" id="cards-arquivados"></div>
+  </div>
+</div>
+
+<!-- Main task modal (create/edit) -->
+<div class="modal-overlay" id="modal">
+  <div class="modal">
+    <h2 id="modal-title">Nova Tarefa</h2>
+    <div class="field">
+      <label>Título</label>
+      <input type="text" id="input-title" placeholder="O que precisa ser feito?" />
+    </div>
+    <div class="field">
+      <label>Descrição</label>
+      <textarea id="input-desc" placeholder="Detalhes opcionais..."></textarea>
+    </div>
+    <div class="field">
+      <label>Responsável</label>
+      <select id="input-assignee">
+        <option value="claudio">Claudio</option>
+        <option value="gabriel">Gabriel</option>
+      </select>
+    </div>
+    <div class="field">
+      <label>Prioridade</label>
+      <select id="input-priority">
+        <option value="alta">Alta</option>
+        <option value="media" selected>Média</option>
+        <option value="baixa">Baixa</option>
+      </select>
+    </div>
+    <div class="field">
+      <label>Coluna</label>
+      <select id="input-column">
+        <option value="backlog" selected>Backlog</option>
+        <option value="andamento">Em Andamento</option>
+        <option value="concluido">Concluído</option>
+      </select>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeModal()">Cancelar</button>
+      <button class="btn-create" id="btn-create" onclick="saveOrCreate()">Criar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Reject task modal (with comment) -->
+<div class="modal-overlay" id="reject-modal">
+  <div class="modal">
+    <h2>Rejeitar Tarefa</h2>
+    <div class="field">
+      <label>O que precisa ser ajustado?</label>
+      <textarea id="input-rejection" placeholder="Descreva o que gostaria que fosse feito diferente..." style="height: 120px;"></textarea>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeRejectModal()">Cancelar</button>
+      <button class="btn-submit-reject" onclick="submitRejection()">Rejeitar & Enviar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Restore archived task modal -->
+<div class="modal-overlay" id="restore-modal">
+  <div class="modal">
+    <h2>Restaurar Tarefa</h2>
+    <p style="color: #888; font-size: 13px; margin-bottom: 24px;">Mandar esta tarefa de volta para "Em Andamento"?</p>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeRestoreModal()">Cancelar</button>
+      <button class="btn-restore" onclick="submitRestore()">Restaurar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Comments modal -->
+<div class="modal-overlay" id="comments-modal">
+  <div class="modal">
+    <h2>Comentários</h2>
+    <div class="comments-container" id="comments-list"></div>
+    <div class="field">
+      <label>Adicionar comentário</label>
+      <textarea id="input-comment" placeholder="Escreva seu comentário..." style="height: 80px;"></textarea>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeCommentsModal()">Fechar</button>
+      <button class="btn-create" onclick="submitComment()">Adicionar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Delete confirmation modal -->
+<div class="modal-overlay" id="delete-modal">
+  <div class="modal">
+    <h2>Confirmar Exclusão</h2>
+    <p style="color: #888; font-size: 13px; margin-bottom: 24px;">Tem certeza que quer deletar esta tarefa? Esta ação não pode ser desfeita.</p>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeDeleteModal()">Cancelar</button>
+      <button class="btn-submit-reject" onclick="confirmDelete()">Deletar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  const API = 'http://localhost:3131/api/tasks';
+  let tasks = [];
+  let dragId = null;
+  let pendingRestoreId = null;
+  let pendingRejectId = null;
+
+  async function fetchTasks() {
+    try {
+      const r = await fetch(API);
+      tasks = await r.json();
+      document.getElementById('status-dot').className = 'status-dot online';
+    } catch {
+      document.getElementById('status-dot').className = 'status-dot';
+    }
+    renderAll();
+    setTimeout(() => {
+      tasks.forEach(t => {
+        const fillBg = document.getElementById(`progress-fill-${t.id}`);
+        if (fillBg) {
+          const val = t.progress || 0;
+          fillBg.style.width = val + '%';
+        }
+      });
+    }, 50);
+  }
+
+  function formatDate(iso) {
+    const d = new Date(iso);
+    return d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: '2-digit' });
+  }
+
+  function escHtml(str) {
+    return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+
+  function renderAll() {
+    const filter = document.getElementById('filter-user').value;
+
+    // Normal columns
+    ['backlog','andamento','concluido'].forEach(col => {
+      const container = document.getElementById('cards-' + col);
+      container.innerHTML = '<div class="drop-zone"></div>';
+      const colTasks = tasks.filter(t => t.column === col && (!filter || t.assignee === filter));
+      colTasks.forEach(t => {
+        const card = document.createElement('div');
+        card.className = 'card';
+        card.draggable = true;
+        card.dataset.id = t.id;
+        const progress = t.progress || 0;
+        const showProgress = t.column === 'andamento';
+        const isConcluido = t.column === 'concluido';
+
+        card.innerHTML = `
+          ${t.rejectionComment ? `
+            <div class="rejection-comment">
+              <div class="rejection-label">⚠ Rejeitado:</div>
+              ${escHtml(t.rejectionComment)}
+            </div>
+          ` : ''}
+          <div class="card-header">
+            <div class="card-title" style="cursor:pointer" onclick="editTask('${t.id}')" title="Clique para editar">${escHtml(t.title)}</div>
+            <div class="card-actions-row">
+              <button class="card-comment-btn" onclick="openCommentsModal('${t.id}')" title="Ver/adicionar comentários">💬<span class="card-comment-badge">${(t.comments || []).length}</span></button>
+              ${isConcluido ? `<button class="card-reject-btn" onclick="openRejectModal('${t.id}')" title="Rejeitar">✗</button>` : ''}
+              ${isConcluido ? `<button class="card-archive-btn" onclick="archiveTask('${t.id}')" title="Confirmar e arquivar">✓</button>` : ''}
+              <button class="card-delete" onclick="deleteTask('${t.id}')" title="Remover">×</button>
+            </div>
+          </div>
+          ${t.desc ? `<div class="card-desc">${escHtml(t.desc)}</div>` : ''}
+          ${showProgress ? `
+            <div class="progress-container">
+              <div class="progress-label">
+                <div class="progress-label-left">
+                  <button class="progress-btn" onclick="decrementProgress('${t.id}')" title="Diminuir">−</button>
+                  <span>Progresso</span>
+                  <button class="progress-btn" onclick="incrementProgress('${t.id}')" title="Aumentar">+</button>
+                </div>
+                <span id="progress-text-${t.id}">${progress}%</span>
+              </div>
+              <div class="progress-track">
+                <div class="progress-track-bg"></div>
+                <div class="progress-fill-bg" id="progress-fill-${t.id}" style="width: ${progress}%"></div>
+              </div>
+              ${progress === 100 ? `
+                <button class="btn-conclude" onclick="concludeTask('${t.id}')">✓ CONCLUIR</button>
+              ` : ''}
+            </div>
+          ` : ''}
+          <div class="card-footer">
+            <span class="priority priority-${t.priority}">${t.priority}</span>
+            <span class="assignee assignee-${t.assignee}">${t.assignee}</span>
+            <span class="card-date">${formatDate(t.created)}</span>
+          </div>
+        `;
+        card.addEventListener('dragstart', onDragStart);
+        card.addEventListener('dragend', onDragEnd);
+        container.insertBefore(card, container.lastChild);
+      });
+      document.getElementById('count-' + col).textContent = colTasks.length;
+    });
+
+    // Arquivados column — title only, clickable
+    const archiveContainer = document.getElementById('cards-arquivados');
+    archiveContainer.innerHTML = '';
+    const archivedTasks = tasks.filter(t => t.column === 'arquivados' && (!filter || t.assignee === filter));
+    archivedTasks.forEach(t => {
+      const el = document.createElement('div');
+      el.className = 'card-archived';
+      el.innerHTML = `
+        <span class="card-archived-title" onclick="openRestoreModal('${t.id}')" style="cursor:pointer;">${escHtml(t.title)}</span>
+        <button class="card-archived-delete" onclick="deleteTask('${t.id}')" title="Remover">×</button>
+      `;
+      archiveContainer.appendChild(el);
+    });
+    document.getElementById('count-arquivados').textContent = archivedTasks.length;
+  }
+
+  function openModal() {
+    document.getElementById('modal').classList.add('open');
+    document.getElementById('input-title').focus();
+  }
+
+  function openModalForColumn(col, event) {
+    // Ignora cliques em cards, botões ou elementos interativos
+    if (event.target.closest('.card') || event.target.closest('button') || event.target.closest('select') || event.target.closest('input')) {
+      return;
+    }
+    // Se clicou no espaço vazio, abre o modal
+    document.getElementById('input-title').value = '';
+    document.getElementById('input-desc').value = '';
+    document.getElementById('input-assignee').value = 'claudio';
+    document.getElementById('input-priority').value = 'media';
+    document.getElementById('input-column').value = col;
+    document.getElementById('modal-title').textContent = 'Nova Tarefa';
+    document.getElementById('btn-create').textContent = 'Criar';
+    editingTaskId = null;
+    openModal();
+  }
+
+  function closeModal() {
+    document.getElementById('modal').classList.remove('open');
+    ['input-title','input-desc'].forEach(id => document.getElementById(id).value = '');
+    document.getElementById('input-assignee').value = 'claudio';
+    document.getElementById('input-priority').value = 'media';
+    document.getElementById('input-column').value = 'backlog';
+    document.getElementById('modal-title').textContent = 'Nova Tarefa';
+    document.getElementById('btn-create').textContent = 'Criar';
+    editingTaskId = null;
+  }
+
+  function openRejectModal(taskId) {
+    pendingRejectId = taskId;
+    document.getElementById('input-rejection').value = '';
+    document.getElementById('reject-modal').classList.add('open');
+    document.getElementById('input-rejection').focus();
+  }
+
+  function closeRejectModal() {
+    document.getElementById('reject-modal').classList.remove('open');
+    pendingRejectId = null;
+  }
+
+  function openRestoreModal(taskId) {
+    pendingRestoreId = taskId;
+    document.getElementById('restore-modal').classList.add('open');
+  }
+
+  function closeRestoreModal() {
+    document.getElementById('restore-modal').classList.remove('open');
+    pendingRestoreId = null;
+  }
+
+  let pendingCommentTaskId = null;
+
+  function openCommentsModal(taskId) {
+    pendingCommentTaskId = taskId;
+    const task = tasks.find(t => t.id === taskId);
+    if (!task) return;
+
+    const commentsList = document.getElementById('comments-list');
+    commentsList.innerHTML = '';
+
+    const comments = task.comments || [];
+    if (comments.length === 0) {
+      commentsList.innerHTML = '<p style="color: #555; font-size: 12px; text-align: center; padding: 20px;">Nenhum comentário ainda.</p>';
+    } else {
+      comments.forEach(c => {
+        const commentEl = document.createElement('div');
+        commentEl.className = 'comment-item';
+        const time = new Date(c.timestamp).toLocaleString('pt-BR');
+        commentEl.innerHTML = `
+          <div class="comment-header">
+            <span class="comment-author">${escHtml(c.author)}</span>
+            <span class="comment-time">${time}</span>
+          </div>
+          <div class="comment-text">${escHtml(c.text)}</div>
+        `;
+        commentsList.appendChild(commentEl);
+      });
+    }
+
+    document.getElementById('input-comment').value = '';
+    document.getElementById('comments-modal').classList.add('open');
+    document.getElementById('input-comment').focus();
+  }
+
+  function closeCommentsModal() {
+    document.getElementById('comments-modal').classList.remove('open');
+    pendingCommentTaskId = null;
+  }
+
+  async function submitComment() {
+    if (!pendingCommentTaskId) return;
+    const text = document.getElementById('input-comment').value.trim();
+    if (!text) {
+      document.getElementById('input-comment').focus();
+      return;
+    }
+
+    const task = tasks.find(t => t.id === pendingCommentTaskId);
+    if (!task) return;
+
+    const comments = task.comments || [];
+    comments.push({
+      author: 'Claudio',
+      text,
+      timestamp: new Date().toISOString()
+    });
+
+    await fetch(`${API}/${pendingCommentTaskId}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ comments })
+    });
+
+    fetchTasks();
+    // Mantém modal aberto para adicionar mais
+    document.getElementById('input-comment').value = '';
+    openCommentsModal(pendingCommentTaskId);
+  }
+
+  let pendingDeleteId = null;
+
+  function openDeleteModal(id) {
+    pendingDeleteId = id;
+    document.getElementById('delete-modal').classList.add('open');
+  }
+
+  function closeDeleteModal() {
+    document.getElementById('delete-modal').classList.remove('open');
+    pendingDeleteId = null;
+  }
+
+  async function confirmDelete() {
+    if (!pendingDeleteId) return;
+    await fetch(`${API}/${pendingDeleteId}`, { method: 'DELETE' });
+    closeDeleteModal();
+    fetchTasks();
+  }
+
+  async function deleteTask(id) {
+    openDeleteModal(id);
+  }
+
+  async function archiveTask(id) {
+    await fetch(`${API}/${id}`, { method:'PUT', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ column: 'arquivados' }) });
+    fetchTasks();
+  }
+
+  async function submitRejection() {
+    if (!pendingRejectId) return;
+    const comment = document.getElementById('input-rejection').value.trim();
+    if (!comment) {
+      document.getElementById('input-rejection').focus();
+      return;
+    }
+    
+    const task = tasks.find(t => t.id === pendingRejectId);
+    if (!task) return;
+
+    const comments = task.comments || [];
+    comments.push({
+      author: 'Gabriel',
+      text: '❌ Rejeição: ' + comment,
+      timestamp: new Date().toISOString()
+    });
+
+    await fetch(`${API}/${pendingRejectId}`, {
+      method:'PUT',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ column: 'andamento', rejectionComment: comment, comments })
+    });
+    closeRejectModal();
+    fetchTasks();
+  }
+
+  async function submitRestore() {
+    if (!pendingRestoreId) return;
+    await fetch(`${API}/${pendingRestoreId}`, {
+      method:'PUT',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ column: 'andamento' })
+    });
+    closeRestoreModal();
+    fetchTasks();
+  }
+
+  function onDragStart(e) {
+    dragId = e.currentTarget.dataset.id;
+    e.currentTarget.classList.add('dragging');
+    e.dataTransfer.effectAllowed = 'move';
+  }
+
+  function onDragEnd(e) {
+    e.currentTarget.classList.remove('dragging');
+    document.querySelectorAll('.drop-zone').forEach(z => z.classList.remove('drag-over'));
+  }
+
+  function onDragOver(e) {
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'move';
+    e.currentTarget.querySelector('.drop-zone').classList.add('drag-over');
+  }
+
+  function onDragLeave(e) {
+    if (!e.currentTarget.contains(e.relatedTarget))
+      e.currentTarget.querySelector('.drop-zone').classList.remove('drag-over');
+  }
+
+  async function onDrop(e, col) {
+    e.preventDefault();
+    if (!dragId) return;
+    const task = tasks.find(t => t.id === dragId);
+    if (task && task.column !== col) {
+      await fetch(`${API}/${dragId}`, { method:'PUT', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ column: col }) });
+      fetchTasks();
+    }
+    dragId = null;
+  }
+
+  async function incrementProgress(taskId) {
+    const task = tasks.find(t => t.id === taskId);
+    if (!task) return;
+    let newProgress = Math.min(100, (task.progress || 0) + 10);
+    await fetch(`${API}/${taskId}`, { method:'PUT', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ progress: newProgress }) });
+    fetchTasks();
+  }
+
+  async function decrementProgress(taskId) {
+    const task = tasks.find(t => t.id === taskId);
+    if (!task) return;
+    let newProgress = Math.max(0, (task.progress || 0) - 10);
+    await fetch(`${API}/${taskId}`, { method:'PUT', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ progress: newProgress }) });
+    fetchTasks();
+  }
+
+  async function concludeTask(taskId) {
+    await fetch(`${API}/${taskId}`, { method:'PUT', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ column: 'concluido', progress: 100 }) });
+    fetchTasks();
+  }
+
+  let editingTaskId = null;
+
+  function editTask(taskId) {
+    const task = tasks.find(t => t.id === taskId);
+    if (!task) return;
+    if (task.column === 'arquivados') return;
+    editingTaskId = taskId;
+    document.getElementById('input-title').value = task.title;
+    document.getElementById('input-desc').value = task.desc || '';
+    document.getElementById('input-assignee').value = task.assignee;
+    document.getElementById('input-priority').value = task.priority;
+    document.getElementById('input-column').value = task.column;
+    document.getElementById('modal-title').textContent = 'Editar Tarefa';
+    document.getElementById('btn-create').textContent = 'Salvar';
+    document.getElementById('modal').classList.add('open');
+    document.getElementById('input-title').focus();
+  }
+
+  async function saveOrCreate() {
+    const title = document.getElementById('input-title').value.trim();
+    if (!title) { document.getElementById('input-title').focus(); return; }
+
+    if (editingTaskId) {
+      const update = {
+        title,
+        desc: document.getElementById('input-desc').value.trim(),
+        assignee: document.getElementById('input-assignee').value,
+        priority: document.getElementById('input-priority').value,
+        column: document.getElementById('input-column').value
+      };
+      await fetch(`${API}/${editingTaskId}`, { method:'PUT', headers:{'Content-Type':'application/json'}, body: JSON.stringify(update) });
+      editingTaskId = null;
+    } else {
+      const task = {
+        id: Date.now().toString(36) + Math.random().toString(36).slice(2),
+        title,
+        desc: document.getElementById('input-desc').value.trim(),
+        assignee: document.getElementById('input-assignee').value,
+        priority: document.getElementById('input-priority').value,
+        column: document.getElementById('input-column').value,
+        created: new Date().toISOString()
+      };
+      await fetch(API, { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(task) });
+    }
+    closeModal();
+    fetchTasks();
+  }
+
+  document.getElementById('modal').addEventListener('click', function(e) { if (e.target === this) closeModal(); });
+  document.getElementById('reject-modal').addEventListener('click', function(e) { if (e.target === this) closeRejectModal(); });
+  document.getElementById('restore-modal').addEventListener('click', function(e) { if (e.target === this) closeRestoreModal(); });
+  document.getElementById('comments-modal').addEventListener('click', function(e) { if (e.target === this) closeCommentsModal(); });
+  document.getElementById('delete-modal').addEventListener('click', function(e) { if (e.target === this) closeDeleteModal(); });
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') {
+      closeModal();
+      closeRejectModal();
+      closeRestoreModal();
+      closeCommentsModal();
+      closeDeleteModal();
+    }
+  });
+
+  fetchTasks();
+  setInterval(fetchTasks, 10000);
+</script>
+</body>
+</html>
